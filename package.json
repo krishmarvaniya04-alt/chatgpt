@@ -1,0 +1,19 @@
+{
+  "name": "orbit-isolated-browser",
+  "productName": "Orbit Browser",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A desktop Chromium browser with a separate persistent session for each tab",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/navigation.test.cjs",
+    "test:session-isolation": "electron test/session-isolation.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "allowScripts": {
+    "electron@45.8.2": true
+  }
+}

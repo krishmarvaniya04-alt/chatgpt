@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111522">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';">
+  <title>Orbit Browser</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --chrome: #171b29;
+      --chrome-raised: #202536;
+      --chrome-hover: #2a3043;
+      --line: #30374b;
+      --text: #edf0fa;
+      --muted: #9da6bc;
+      --accent: #9a8cff;
+      --accent-soft: #332e55;
+      --chrome-height: 120px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--text);
+      background: #fff;
+      font: 13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    button, input { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+
+    .chrome { position: relative; z-index: 5; height: var(--chrome-height); background: var(--chrome); }
+    .tab-row {
+      display: flex;
+      height: 54px;
+      align-items: flex-end;
+      gap: 7px;
+      padding: 8px 12px 0;
+      border-bottom: 1px solid #131725;
+    }
+    .brand {
+      display: flex;
+      width: 35px;
+      height: 37px;
+      flex: 0 0 35px;
+      align-items: center;
+      justify-content: center;
+      margin: 0 4px 5px 0;
+      color: #fff;
+      background: linear-gradient(145deg, #a28fff, #6956e8);
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 850;
+      letter-spacing: -.8px;
+    }
+    .tabs {
+      display: flex;
+      min-width: 0;
+      height: 42px;
+      flex: 1;
+      align-items: flex-end;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3a4155 transparent;
+    }
+    .tab {
+      position: relative;
+      display: flex;
+      width: min(226px, 24vw);
+      min-width: 128px;
+      height: 37px;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 9px;
+      padding: 0 10px 0 12px;
+      color: #aab1c5;
+      background: #202536;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 11px 11px 0 0;
+      text-align: left;
+    }
+    .tab:hover { background: #282e41; }
+    .tab.active { color: #f1f2fb; background: #30364a; border-color: #3b4258; }
+    .tab.active::after {
+      position: absolute;
+      right: 9px;
+      bottom: 0;
+      left: 9px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+      content: "";
+    }
+    .tab-favicon {
+      display: grid;
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      place-items: center;
+      color: #ded9ff;
+      background: #51477f;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 750;
+    }
+    .tab.loading .tab-favicon { animation: pulse 1s ease-in-out infinite alternate; }
+    @keyframes pulse { to { opacity: .35; } }
+    .tab-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-close {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+      place-items: center;
+      color: #a4abc0;
+      background: transparent;
+      border: 0;
+      border-radius: 7px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .tab-close:hover { color: #fff; background: #4a3545; }
+    .new-tab {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      place-items: center;
+      margin-bottom: 7px;
+      color: #bbc1d3;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      font-size: 21px;
+    }
+    .new-tab:hover, .window-action:hover { color: #fff; background: var(--chrome-hover); }
+    .window-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 3px; margin: 0 0 9px 5px; }
+    .window-action {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      color: #929ab0;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      font-size: 17px;
+    }
+
+    .toolbar {
+      display: flex;
+      height: 66px;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 17px 11px;
+      border-top: 1px solid #252b3b;
+    }
+    .nav-group { display: flex; align-items: center; gap: 3px; }
+    .tool-button {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      place-items: center;
+      color: #bbc2d5;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      font-size: 18px;
+    }
+    .tool-button:hover:not(:disabled) { color: #fff; background: var(--chrome-hover); }
+    .tool-button:disabled { color: #555d72; cursor: default; }
+    .url-form {
+      display: flex;
+      height: 39px;
+      min-width: 100px;
+      flex: 1;
+      align-items: center;
+      gap: 9px;
+      padding: 0 11px;
+      background: #0f1320;
+      border: 1px solid #30364a;
+      border-radius: 12px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .url-form:focus-within { border-color: #8575f5; box-shadow: 0 0 0 2px #8575f526; }
+    .lock-icon { display: grid; width: 17px; flex: 0 0 17px; place-items: center; color: #7dcaad; font-size: 13px; }
+    .url-input {
+      width: 100%;
+      min-width: 0;
+      color: #e4e8f4;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      font-size: 13px;
+      user-select: text;
+    }
+    .url-input::placeholder { color: #858da4; }
+    .url-submit { display: none; }
+    .toolbar-spacer { flex: 0 0 5px; }
+    .isolation-badge {
+      display: flex;
+      height: 33px;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      color: #cbc4ff;
+      background: #302d49;
+      border: 1px solid #454064;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .isolation-dot { width: 7px; height: 7px; background: #a493ff; border-radius: 50%; box-shadow: 0 0 8px #9a8cff80; }
+    .menu-button { width: 34px; flex-basis: 34px; font-size: 20px; }
+
+    .toast {
+      position: fixed;
+      z-index: 10;
+      right: 20px;
+      bottom: 20px;
+      max-width: min(440px, calc(100vw - 40px));
+      padding: 12px 16px;
+      color: #fff;
+      background: #2c3040;
+      border: 1px solid #474d61;
+      border-radius: 11px;
+      box-shadow: 0 12px 35px #0005;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .18s, transform .18s;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .toast.error { background: #542f3a; border-color: #754652; }
+    .web-only {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      inset: 120px 0 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: #1c2340;
+      background: #f5f6fb;
+      text-align: center;
+    }
+    .web-only.show { display: flex; }
+    .web-only-card { max-width: 520px; padding: 32px; background: #fff; border: 1px solid #e4e6ef; border-radius: 16px; }
+    .web-only-card h1 { margin: 0 0 10px; font-size: 24px; }
+    .web-only-card p { margin: 0; color: #6f778b; line-height: 1.6; }
+    code { color: #5143bd; font-weight: 700; }
+
+    @media (max-width: 720px) {
+      :root { --chrome-height: 116px; }
+      .tab-row { height: 52px; padding-right: 7px; padding-left: 8px; }
+      .brand { width: 31px; flex-basis: 31px; }
+      .tab { width: 175px; min-width: 116px; }
+      .window-actions { display: none; }
+      .toolbar { height: 64px; gap: 4px; padding-right: 8px; padding-left: 8px; }
+      .nav-group { gap: 0; }
+      .tool-button { width: 31px; flex-basis: 31px; }
+      .isolation-badge { gap: 6px; padding: 0 7px; font-size: 10px; }
+      .toolbar-spacer { flex-basis: 0; }
+      .web-only { inset-block-start: 116px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="chrome" aria-label="Browser controls">
+    <div class="tab-row">
+      <div class="brand" title="Orbit Browser" aria-label="Orbit Browser">O</div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Open browser tabs"></div>
+      <button class="new-tab" id="newTab" type="button" title="New isolated tab (Ctrl+T)" aria-label="New isolated tab">+</button>
+      <div class="window-actions" aria-label="Window controls">
+        <button class="window-action" id="minimize" type="button" title="Minimize">−</button>
+        <button class="window-action" id="maximize" type="button" title="Maximize">□</button>
+        <button class="window-action" id="closeWindow" type="button" title="Close window">×</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="nav-group">
+        <button class="tool-button" id="back" type="button" title="Back (Alt+Left)" aria-label="Back">‹</button>
+        <button class="tool-button" id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">›</button>
+        <button class="tool-button" id="reload" type="button" title="Reload (Ctrl+R)" aria-label="Reload">↻</button>
+      </div>
+      <form class="url-form" id="urlForm" role="search">
+        <span class="lock-icon" id="lockIcon" aria-hidden="true">◈</span>
+        <input class="url-input" id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Address or search" placeholder="Search or type a web address">
+        <button class="url-submit" type="submit" tabindex="-1" aria-hidden="true">Go</button>
+      </form>
+      <div class="toolbar-spacer"></div>
+      <div class="isolation-badge" title="This tab has its own cookies, login and site storage">
+        <span class="isolation-dot" aria-hidden="true"></span>
+        <span>अलग session</span>
+      </div>
+      <button class="tool-button menu-button" id="clearSession" type="button" title="Clear this tab's cookies and site data" aria-label="Clear this tab's session">⋮</button>
+    </div>
+  </header>
+
+  <main class="web-only" id="webOnly">
+    <section class="web-only-card">
+      <h1>Orbit Browser का desktop app खोलें</h1>
+      <p>अलग-अलग tabs के cookies और login को अलग रखने के लिए browser engine चाहिए। इस address को साधारण Chrome tab में खोलने से session isolation चालू नहीं होगी। Project folder में <code>npm start</code> चलाकर Orbit Browser खोलें।</p>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
